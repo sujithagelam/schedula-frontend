@@ -75,7 +75,7 @@ export default function HomePage() {
               </p>
 
               <p className="text-xs text-[var(--muted)]">
-                Your healthcare companion
+                Your Healthcare Companion
               </p>
             </div>
           </Link>

@@ -7,7 +7,10 @@ export default function ReviewBookingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const doctorId = searchParams.get("doctorId");
+  // =========================
+  // GET ALL BOOKING DETAILS
+  // =========================
+  const doctorId = searchParams.get("doctorId") || "";
 
   const name = searchParams.get("name") || "";
   const phone = searchParams.get("phone") || "";
@@ -15,10 +18,21 @@ export default function ReviewBookingPage() {
   const gender = searchParams.get("gender") || "";
   const reason = searchParams.get("reason") || "";
 
+  // IMPORTANT:
+  // Get date and time from URL instead of hard-coding them
+  const date = searchParams.get("date") || "";
+  const time = searchParams.get("time") || "";
+
+  // =========================
+  // FIND DOCTOR
+  // =========================
   const doctor = doctors.find(
     (item) => item.id === doctorId
   );
 
+  // =========================
+  // DOCTOR NOT FOUND
+  // =========================
   if (!doctor) {
     return (
       <main className="min-h-screen bg-[var(--canvas)] px-4 py-8">
@@ -47,29 +61,70 @@ export default function ReviewBookingPage() {
     );
   }
 
-  function formatDate(date: string) {
-    if (!date) return "Not provided";
+  // =========================
+  // FORMAT DOB
+  // =========================
+  function formatDate(value: string) {
+    if (!value) {
+      return "Not provided";
+    }
 
-    const value = new Date(`${date}T00:00:00`);
+    const parsedDate = new Date(`${value}T00:00:00`);
 
-    return value.toLocaleDateString("en-IN", {
+    if (Number.isNaN(parsedDate.getTime())) {
+      return value;
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "long",
       year: "numeric",
     });
   }
 
+  // =========================
+  // CONTINUE TO PAYMENT
+  // =========================
   function handlePayment() {
-    const params = new URLSearchParams({
-      doctorId: doctor.id,
-      name,
-      phone,
-      dateOfBirth,
-      gender,
-      reason,
-    });
+    const paymentParams = new URLSearchParams();
 
-    router.push(`/patient/payment?${params.toString()}`);
+    paymentParams.set("doctorId", doctor.id);
+    paymentParams.set("name", name);
+    paymentParams.set("phone", phone);
+    paymentParams.set("dateOfBirth", dateOfBirth);
+    paymentParams.set("gender", gender);
+    paymentParams.set("reason", reason);
+
+    // IMPORTANT:
+    // Send appointment date and time to payment page
+    paymentParams.set("date", date);
+    paymentParams.set("time", time);
+
+    router.push(
+      `/patient/payment?${paymentParams.toString()}`
+    );
+  }
+
+  // =========================
+  // CHANGE APPOINTMENT
+  // =========================
+  function handleChangeAppointment() {
+    router.push(`/patient/doctors/${doctor.id}`);
+  }
+
+  // =========================
+  // CHANGE PATIENT DETAILS
+  // =========================
+  function handleEditPatient() {
+    const bookingParams = new URLSearchParams();
+
+    bookingParams.set("doctorId", doctor.id);
+    bookingParams.set("date", date);
+    bookingParams.set("time", time);
+
+    router.push(
+      `/patient/booking?${bookingParams.toString()}`
+    );
   }
 
   return (
@@ -77,7 +132,7 @@ export default function ReviewBookingPage() {
 
       <div className="mx-auto max-w-5xl">
 
-        {/* HEADER */}
+        {/* ================= HEADER ================= */}
 
         <header className="flex items-center justify-between border-b border-[var(--line)] pb-6">
 
@@ -121,7 +176,7 @@ export default function ReviewBookingPage() {
 
         </header>
 
-        {/* HEADING */}
+        {/* ================= HEADING ================= */}
 
         <section className="py-8">
 
@@ -150,11 +205,11 @@ export default function ReviewBookingPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 
-          {/* MAIN CONTENT */}
+          {/* ================= MAIN CONTENT ================= */}
 
           <div className="space-y-6">
 
-            {/* DOCTOR */}
+            {/* ================= DOCTOR ================= */}
 
             <section className="rounded-xl border border-[var(--line)] bg-white p-6">
 
@@ -166,7 +221,7 @@ export default function ReviewBookingPage() {
 
                 <button
                   type="button"
-                  onClick={() => router.back()}
+                  onClick={handleChangeAppointment}
                   className="text-sm font-medium text-[var(--brand)] hover:underline"
                 >
                   Change
@@ -185,6 +240,7 @@ export default function ReviewBookingPage() {
                 </div>
 
                 <div>
+
                   <p className="font-semibold">
                     {doctor.name}
                   </p>
@@ -196,13 +252,14 @@ export default function ReviewBookingPage() {
                   <p className="mt-1 text-sm text-[var(--muted)]">
                     ⭐ {doctor.rating} · {doctor.experience} years experience
                   </p>
+
                 </div>
 
               </div>
 
             </section>
 
-            {/* APPOINTMENT DETAILS */}
+            {/* ================= APPOINTMENT DETAILS ================= */}
 
             <section className="rounded-xl border border-[var(--line)] bg-white p-6">
 
@@ -214,7 +271,7 @@ export default function ReviewBookingPage() {
 
                 <button
                   type="button"
-                  onClick={() => router.back()}
+                  onClick={handleChangeAppointment}
                   className="text-sm font-medium text-[var(--brand)] hover:underline"
                 >
                   Change
@@ -230,7 +287,7 @@ export default function ReviewBookingPage() {
                   </p>
 
                   <p className="mt-1 font-medium">
-                    Friday, 28 August
+                    {date || "Not selected"}
                   </p>
                 </div>
 
@@ -240,7 +297,7 @@ export default function ReviewBookingPage() {
                   </p>
 
                   <p className="mt-1 font-medium">
-                    10:00 AM
+                    {time || "Not selected"}
                   </p>
                 </div>
 
@@ -268,7 +325,7 @@ export default function ReviewBookingPage() {
 
             </section>
 
-            {/* PATIENT */}
+            {/* ================= PATIENT ================= */}
 
             <section className="rounded-xl border border-[var(--line)] bg-white p-6">
 
@@ -280,7 +337,7 @@ export default function ReviewBookingPage() {
 
                 <button
                   type="button"
-                  onClick={() => router.back()}
+                  onClick={handleEditPatient}
                   className="text-sm font-medium text-[var(--brand)] hover:underline"
                 >
                   Edit
@@ -348,7 +405,7 @@ export default function ReviewBookingPage() {
 
           </div>
 
-          {/* SUMMARY */}
+          {/* ================= PAYMENT SUMMARY ================= */}
 
           <aside className="h-fit rounded-xl border border-[var(--line)] bg-white p-5 lg:sticky lg:top-6">
 
@@ -408,10 +465,13 @@ export default function ReviewBookingPage() {
 
             </div>
 
+            {/* ================= CONTINUE TO PAYMENT ================= */}
+
             <button
               type="button"
               onClick={handlePayment}
-              className="mt-6 w-full rounded-lg bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-deep)]"
+              disabled={!date || !time}
+              className="mt-6 w-full rounded-lg bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-deep)] disabled:cursor-not-allowed disabled:bg-stone-300"
             >
               Continue to payment
             </button>
