@@ -3,10 +3,15 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { doctors } from "@/lib/mock-data/doctors";
+import { saveAppointment } from "@/lib/mock-data/appointments";
 
 export default function PaymentPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // ============================
+  // GET BOOKING DATA
+  // ============================
 
   const doctorId = searchParams.get("doctorId");
 
@@ -16,13 +21,22 @@ export default function PaymentPage() {
   const gender = searchParams.get("gender") || "";
   const reason = searchParams.get("reason") || "";
 
+  // IMPORTANT:
+  // These were missing in your code.
+  const date = searchParams.get("date") || "2026-08-28";
+  const time = searchParams.get("time") || "10:00 AM";
+
   const doctor = doctors.find(
-    (item) => item.id === doctorId
+    (item) => String(item.id) === String(doctorId)
   );
 
   const [paymentMethod, setPaymentMethod] = useState("upi");
   const [upiId, setUpiId] = useState("");
   const [processing, setProcessing] = useState(false);
+
+  // ============================
+  // DOCTOR NOT FOUND
+  // ============================
 
   if (!doctor) {
     return (
@@ -52,7 +66,14 @@ export default function PaymentPage() {
     );
   }
 
+  // ============================
+  // HANDLE PAYMENT
+  // ============================
+
   const handlePayment = () => {
+    if (processing) return;
+
+    // Optional UPI validation
     if (paymentMethod === "upi" && !upiId.trim()) {
       alert("Please enter your UPI ID.");
       return;
@@ -60,37 +81,65 @@ export default function PaymentPage() {
 
     setProcessing(true);
 
-    /*
-      MOCK PAYMENT
+    // ============================
+    // SAVE APPOINTMENT
+    // ============================
 
-      In a real application:
-      1. Create appointment on backend
-      2. Create payment order
-      3. Open Razorpay/Stripe checkout
-      4. Verify payment on backend
-      5. Confirm appointment
-    */
+    saveAppointment({
+      id: `APT-${Date.now()}`,
 
-    setTimeout(() => {
-      const params = new URLSearchParams({
-        doctorId: doctor.id,
-        name,
-        phone,
-        dateOfBirth,
-        gender,
-        reason,
-      });
+      doctorId: String(doctor.id),
 
-      router.push(`/patient/booking/success?${params.toString()}`);
-    }, 1500);
+      doctorName: doctor.name,
+
+      specialty: doctor.specialty,
+
+      date: date,
+
+      time: time,
+
+      patientName: name,
+
+      phone: phone,
+
+      dateOfBirth: dateOfBirth,
+
+      gender: gender,
+
+      reason: reason,
+
+      fee: Number(doctor.fee),
+
+      status: "Confirmed",
+
+      createdAt: new Date().toISOString(),
+    });
+
+    // ============================
+    // GO TO MY APPOINTMENTS
+    // ============================
+
+    router.push("/patient/appointments");
   };
+
+  // ============================
+  // FORMAT DATE
+  // ============================
+
+  const formattedDate = date
+    ? new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not provided";
 
   return (
     <main className="min-h-screen bg-[var(--canvas)] px-4 py-5 sm:px-8 sm:py-8 lg:px-12">
 
       <div className="mx-auto max-w-5xl">
 
-        {/* HEADER */}
+        {/* ================= HEADER ================= */}
 
         <header className="flex items-center justify-between border-b border-[var(--line)] pb-6">
 
@@ -134,7 +183,7 @@ export default function PaymentPage() {
 
         </header>
 
-        {/* HEADING */}
+        {/* ================= HEADING ================= */}
 
         <section className="py-8">
 
@@ -162,7 +211,7 @@ export default function PaymentPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 
-          {/* PAYMENT */}
+          {/* ================= PAYMENT ================= */}
 
           <section className="rounded-xl border border-[var(--line)] bg-white p-6 sm:p-7">
 
@@ -195,7 +244,6 @@ export default function PaymentPage() {
                 </span>
 
                 <div className="flex-1">
-
                   <p className="text-sm font-semibold">
                     UPI
                   </p>
@@ -203,7 +251,6 @@ export default function PaymentPage() {
                   <p className="mt-0.5 text-xs text-[var(--muted)]">
                     Google Pay, PhonePe, Paytm and other UPI apps
                   </p>
-
                 </div>
 
                 <span
@@ -393,7 +440,7 @@ export default function PaymentPage() {
 
           </section>
 
-          {/* ORDER SUMMARY */}
+          {/* ================= ORDER SUMMARY ================= */}
 
           <aside className="h-fit rounded-xl border border-[var(--line)] bg-white p-5 lg:sticky lg:top-6">
 
@@ -433,7 +480,7 @@ export default function PaymentPage() {
                 </dt>
 
                 <dd className="font-medium">
-                  28 August
+                  {formattedDate}
                 </dd>
               </div>
 
@@ -443,7 +490,7 @@ export default function PaymentPage() {
                 </dt>
 
                 <dd className="font-medium">
-                  10:00 AM
+                  {time}
                 </dd>
               </div>
 
@@ -498,6 +545,8 @@ export default function PaymentPage() {
               </span>
 
             </div>
+
+            {/* ================= PAY BUTTON ================= */}
 
             <button
               type="button"
